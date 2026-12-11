@@ -1,89 +1,117 @@
 # Team Cache — Lightweight Network Intrusion Detection
 
-CPT S 427 · Milestone 3 · Offline PCAP/PCAPNG analysis prototype
+CPT S 427 final project, Washington State University, Fall 2026
 
-**Status:** A code foundation. Unit tests can be run immediately; end-to-end validation with our three saved PCAPNG captures remains outstanding. No measured accuracy or real-PCAP detection results are claimed yet.
+A small, rule-based network intrusion detector written in Python with Scapy. It reads saved PCAP/PCAPNG captures, counts new TCP connection attempts, and raises an alert when it sees a port scan, repeated connection attempts, or an unusually high connection rate. Every alert shows what was counted and which threshold it crossed.
 
-## Ownership and code layout
+The program only reads saved files. It does not capture live traffic, send packets, or block connections.
 
-| Component | Owner | Purpose |
-|---|---|---|
-| `cache_ids/packets.py` | Melvin | Read PCAP/PCAPNG with Scapy, extract packet fields |
-| `cache_ids/runner.py`, `cache_ids/__main__.py` | Melvin | Integrate components, command line, JSON and CSV output |
-| `cache_ids/rules.py` | Kaleb | Add/tune detection rules and alert behavior |
-| `evaluate.py`, `outputs/` | Tyler | Run captures, evaluate results, record demonstration |
-| `docs/`, final paper | Michael | Figure, supporting documentation, references, ethics |
-| `cache_ids/models.py` | Shared contract | Discuss field changes before editing, as they affect everyone |
+## Results
 
-**No active probing or live network sniffing** is performed by this program. It only reads saved captures.
+We ran the detector on three captures that we recorded ourselves.
 
-## Step 1: Clone the repository (Windows PowerShell)
+| Capture | Scenario | IP packets | New-connection SYNs | Expected | Result |
+|---|---|---:|---:|---|---|
+| `network-traffic-1.pcapng` | Normal web browsing | 51,661 | 93 | No alerts | No alerts |
+| `traffic-many-ports.pcapng` | Nmap scan of ports 1–1000 | 2,001 | 1,000 | `port_scan` | `port_scan`, 1.3 ms into the scan |
+| `traffic-repeated-connection.pcapng` | Repeated attempts on port 445 | 210 | 101 | `repeated_syn` | `repeated_syn` |
+
+- Both attack captures were detected, and normal traffic raised no alerts (2 true positives, 1 true negative, 0 false positives, 0 false negatives).
+- The IP, IPv4, IPv6, TCP, UDP and SYN counts match Wireshark exactly on all three captures.
+- All 33 unit tests pass.
+
+![The port_scan alert next to the matching packets in Wireshark](Images/alert-port-scan-with-terminal.png)
+
+Full results are in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
+
+## How to run it
+
+You need Python 3.10 or newer. These commands are for Windows PowerShell.
+
+**1. Download the project and install Scapy**
 
 ```powershell
 git clone https://github.com/Tillbohr/intrusion-detector.git
 cd intrusion-detector
-```
-
-Place the project code in this repository root (same level as the three PCAPNG files), then:
-
-```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-If `py` is unavailable, substitute `python`. Python 3.10 or newer is recommended.
-
-## Step 2: Check the code foundation
+**2. Run the unit tests**
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-These are synthetic-event and mocked-layer tests, not a replacement for real capture validation. Parser tests that simulate Scapy verify conversion logic; they do not prove compatibility with the saved PCAPNG files.
-
-## Step 3: Run all three saved captures
+**3. Run the detector on the three captures**
 
 ```powershell
 .\.venv\Scripts\python.exe -m cache_ids --pcap network-traffic-1.pcapng traffic-many-ports.pcapng traffic-repeated-connection.pcapng
 ```
 
-`outputs/results.json` contains counts, alerts and timing per capture; `outputs/alerts.csv` contains alerts suitable for a table or report. Generated outputs are ignored by Git by default: Tyler can copy cleaned measurements into `docs/` and attach screenshots/logs for the paper.
+This prints a summary and the alerts for each capture, and saves `outputs/results.json` and `outputs/alerts.csv`.
 
-To also test the **experimental** baseline-dependent rate rule:
-
-```powershell
-.\.venv\Scripts\python.exe -m cache_ids --pcap network-traffic-1.pcapng traffic-many-ports.pcapng traffic-repeated-connection.pcapng --baseline network-traffic-1.pcapng
-```
-
-Then run the small-sample scenario evaluation:
+**4. Compare the alerts with what we expected**
 
 ```powershell
-.\.venv\Scripts\python.exe evaluate.py --results outputs/results.json
+.\.venv\Scripts\python.exe evaluate.py
 ```
 
-## Detection rules in the starter
+**5. Optional: turn on the connection rate rule**
 
-- Port scan: 20 different TCP destination ports from one source to one destination within 10 seconds.
-- Repeated attempts: 30 initiating TCP SYN packets targeting the same destination IP/port within 60 seconds.
-- High connection rate: optional baseline-relative rate rule when `--baseline` is provided.
-
-These are **unvalidated starting thresholds** from the Milestone 2 plan. If repeated attempts in a capture don't reach 30 SYNs, the rule will not fire; do not change thresholds solely to make a demo look successful. Record chosen thresholds and justify them using observed packet counts and limitations. A rule alert means a pattern was flagged, not that an attack was proven.
-
-To test a candidate threshold for repeated SYNs (with clear documentation):
+This rule needs a normal capture to learn what a busy moment looks like.
 
 ```powershell
-.\.venv\Scripts\python.exe -m cache_ids --pcap traffic-repeated-connection.pcapng --repeated-syns 10
+.\.venv\Scripts\python.exe -m cache_ids --pcap network-traffic-1.pcapng traffic-many-ports.pcapng traffic-repeated-connection.pcapng --baseline network-traffic-1.pcapng --json-out outputs/results-baseline.json --csv-out outputs/alerts-baseline.csv
+.\.venv\Scripts\python.exe evaluate.py --results outputs/results-baseline.json
 ```
 
-## Collaborating without overwriting each other
+## Detection rules
 
-Create a **separate Git branch** per task and submit a pull request. Avoid simultaneously editing `cache_ids/models.py`. Run the unit tests before submitting changes. Check `CONTRIBUTING.md` for example commands.
+All three rules count only packets with SYN set and ACK not set, which are new connection attempts.
 
-## Known limitations and research notes
+| Rule | What it counts | Alerts at |
+|---|---|---|
+| `port_scan` | Different ports one source tries on one destination | 20 ports in 10 s |
+| `repeated_syn` | Attempts from one source to the same destination and port | 30 SYNs in 60 s |
+| `high_connection_rate` (only with `--baseline`) | All attempts from one source | 3 × the busiest source in the normal capture, at least 30 (153 SYNs in 10 s for our capture) |
 
-- Traffic captures have not yet been analyzed with this version of the parser.
-- The normal capture is from a home Wi-Fi network; suspicious traffic is from an isolated VM network. Differences in environments can confound baseline comparisons.
-- The repeated-connections capture reportedly used Nmap TCP connect scans. The exact number of SYN attempts must be verified before determining whether 30/60 seconds is appropriate.
-- Three labeled captures are insufficient for robust production intrusion detection accuracy claims.
-- The optional baseline is a global initiating-SYN rate and does not represent a per-device behavioral model.
-- Readable demonstrations should zoom in on representative packet fields and alert lines.
+One continuous activity gives one alert. The `port_scan` and `repeated_syn` limits can be changed with `--scan-ports`, `--scan-seconds`, `--repeated-syns` and `--repeated-seconds`.
+
+## Code layout
+
+| File | Purpose |
+|---|---|
+| `cache_ids/packets.py` | Reads a capture and turns each IP packet into a `PacketEvent` |
+| `cache_ids/models.py` | Data classes shared by the other modules |
+| `cache_ids/rules.py` | The three detection rules |
+| `cache_ids/runner.py` | Connects the parser to the rules, counts packets, saves JSON and CSV |
+| `cache_ids/__main__.py` | Command line |
+| `evaluate.py` | Compares the alerts with the expected result for each capture |
+| `tests/` | Unit tests |
+
+## Documentation
+
+- [Final paper](docs/IEEE_paper.pdf)
+- [System architecture and diagram](docs/architecture.md)
+- [Test environment](docs/test_environment.md)
+- [Test results](docs/TEST_RESULTS.md), with [screenshots](Images) and [saved output files](docs/results)
+- [Ethical considerations](docs/ethics.pdf)
+- [Final presentation](presentation/Final_Presentation.pdf)
+
+## Limitations
+
+- Three captures are enough to check our scenarios, but not to measure real-world accuracy.
+- The normal capture comes from a home Wi-Fi network and the attack captures from an isolated virtual network, so the two environments differ.
+- The rate threshold comes from the same normal capture we test it on, so no alerts there is expected.
+- A slow scan can stay under the thresholds, and the rules do not look at UDP traffic or packet contents.
+- An alert means a pattern was flagged, not that an attack was proven.
+
+## Team
+
+| Member | Main work |
+|---|---|
+| Melvin Sanare | Packet parser, integration, command line |
+| Kaleb Kebede | Detection rules and threshold tuning |
+| Tyler Lighthall | Captures, evaluation script, testing and results |
+| Michael Morris | Architecture diagram, documentation, final paper |

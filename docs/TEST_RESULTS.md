@@ -34,7 +34,7 @@ Baseline from `network-traffic-1.pcapng`: 93 initiating SYNs over 127.714 s (0.7
 
 ## Counts compared with Wireshark
 
-Program output matches the Wireshark (TShark 4.6.10) counts in CONTRIBUTING.md exactly for every column.
+Program output matches the Wireshark (TShark 4.6.10) counts exactly for every column.
 
 | Capture | Bytes | IP packets | IPv4 | IPv6 | TCP | UDP | Initiating SYNs | Matches Wireshark |
 |---|---|---|---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Times are from one run on one laptop. Earlier runs the same day ranged from abou
 
 Both runs: TP 2, FP 0, TN 1, FN 0.
 
-## Caveats for the paper
+## Caveats
 
 - Three captures are too few to estimate real-world detection accuracy; these are scenario checks only.
 - The `high_connection_rate` threshold (153) is derived from `network-traffic-1.pcapng`, the same capture it is then tested on, so 0 alerts on that capture is expected by construction and is not independent evidence against false positives.
@@ -95,7 +95,20 @@ In the port-scan screenshot, frame 29 is light green only because Wireshark's de
 
 To reopen a view: `Wireshark.exe -r <capture> -Y "<display filter>" -g <trigger frame> -t ad`.
 
-## Still to do
+## Demo run
 
-- [x] Wireshark screenshots of each alert next to its packets (port, SYN flag, source/destination, timestamp), zoomed for presentation
-- [ ] Demo run at presentation size
+All three captures in one run, and the `evaluate.py` output:
+
+![Detector run on all three captures](../Images/demo-three-captures.png)
+
+![evaluate.py output](../Images/demo-evaluation.png)
+
+## Saved output files
+
+The files in [results/](results) come from a repeat run on 2026-12-10 with the same code, on a second computer (Python 3.13.3, Scapy 2.8.0). The packet counts, alerts and outcomes are identical to the official run; only the processing times differ.
+
+| File | Contents |
+|---|---|
+| [console_output.txt](results/console_output.txt) | Unit tests, both detector runs and both evaluations |
+| [results.json](results/results.json), [alerts.csv](results/alerts.csv) | Standard run |
+| [results-baseline.json](results/results-baseline.json), [alerts-baseline.csv](results/alerts-baseline.csv) | Baseline run |

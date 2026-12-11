@@ -1,0 +1,93 @@
+{
+  "config": {
+    "scan_ports": 20,
+    "scan_seconds": 10,
+    "repeated_syns": 30,
+    "repeated_seconds": 60,
+    "rate_window_seconds": 10,
+    "rate_multiplier": 3.0,
+    "min_high_rate_count": 30
+  },
+  "baseline": null,
+  "results": [
+    {
+      "capture": "network-traffic-1.pcapng",
+      "ip_packets": 51661,
+      "ipv4_packets": 2105,
+      "ipv6_packets": 49556,
+      "tcp_packets": 10157,
+      "udp_packets": 41492,
+      "initial_syns": 93,
+      "capture_duration_seconds": 127.714,
+      "processing_seconds": 8.391,
+      "throughput_ip_packets_per_second": 6156.9,
+      "rule_counts": {
+        "port_scan": 0,
+        "repeated_syn": 0,
+        "high_connection_rate": 0
+      },
+      "alerts": []
+    },
+    {
+      "capture": "traffic-many-ports.pcapng",
+      "ip_packets": 2001,
+      "ipv4_packets": 2000,
+      "ipv6_packets": 1,
+      "tcp_packets": 2000,
+      "udp_packets": 0,
+      "initial_syns": 1000,
+      "capture_duration_seconds": 0.609,
+      "processing_seconds": 0.302,
+      "throughput_ip_packets_per_second": 6632.4,
+      "rule_counts": {
+        "port_scan": 1,
+        "repeated_syn": 0,
+        "high_connection_rate": 0
+      },
+      "alerts": [
+        {
+          "rule": "port_scan",
+          "source": "192.168.56.1",
+          "destination": "192.168.56.101",
+          "timestamp": 1792119670.3618662,
+          "observed": 20,
+          "threshold": 20,
+          "window_seconds": 10,
+          "detail": "TCP SYN packets to 20 distinct destination ports",
+          "time": "2026-10-15 20:01:10.361-07:00"
+        }
+      ]
+    },
+    {
+      "capture": "traffic-repeated-connection.pcapng",
+      "ip_packets": 210,
+      "ipv4_packets": 210,
+      "ipv6_packets": 0,
+      "tcp_packets": 202,
+      "udp_packets": 8,
+      "initial_syns": 101,
+      "capture_duration_seconds": 134.311,
+      "processing_seconds": 0.054,
+      "throughput_ip_packets_per_second": 3882.1,
+      "rule_counts": {
+        "port_scan": 0,
+        "repeated_syn": 1,
+        "high_connection_rate": 0
+      },
+      "alerts": [
+        {
+          "rule": "repeated_syn",
+          "source": "192.168.56.1",
+          "destination": "192.168.56.101",
+          "timestamp": 1792119888.3739078,
+          "observed": 30,
+          "threshold": 30,
+          "window_seconds": 60,
+          "detail": "Repeated TCP SYN attempts to destination port 445",
+          "time": "2026-10-15 20:04:48.373-07:00"
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

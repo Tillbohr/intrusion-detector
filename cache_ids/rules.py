@@ -6,7 +6,7 @@ Each rule counts initiating TCP SYNs inside a sliding time window:
 - high_connection_rate: optional; one source's SYN count in a window exceeds
   a threshold derived from a known-normal baseline capture.
 
-Threshold changes (Kaleb):
+Threshold changes:
 - high_connection_rate: our normal capture averages about 0.73 SYNs/s, but the
   browser opens connections in bursts (one host sent 51 SYNs in 10 s). 3x the
   average was only 22 (bumped up to the min of 30), so it went off on normal
