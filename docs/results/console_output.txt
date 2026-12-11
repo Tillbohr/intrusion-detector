@@ -1,0 +1,110 @@
+Recorded 2026-12-10 on Windows 11, Python 3.13.3, Scapy 2.8.0
+
+> python -m unittest discover -s tests -v
+test_default_results_path_matches_detector_output (test_evaluate.CommandLineTests.test_default_results_path_matches_detector_output) ... ok
+test_all_captures_present_gives_no_warnings (test_evaluate.CoverageWarningTests.test_all_captures_present_gives_no_warnings) ... ok
+test_capture_that_was_not_run_is_reported (test_evaluate.CoverageWarningTests.test_capture_that_was_not_run_is_reported) ... ok
+test_paths_are_matched_by_filename (test_evaluate.CoverageWarningTests.test_paths_are_matched_by_filename) ... ok
+test_unreadable_capture_is_reported (test_evaluate.CoverageWarningTests.test_unreadable_capture_is_reported) ... ok
+test_expected_results (test_evaluate.EvaluateTests.test_expected_results) ... ok
+test_missing_detection_and_normal_false_alarm (test_evaluate.EvaluateTests.test_missing_detection_and_normal_false_alarm) ... ok
+test_no_unexpected_alerts (test_evaluate.EvaluateTests.test_no_unexpected_alerts) ... ok
+test_unexpected_alert_types_are_listed_without_changing_outcome (test_evaluate.EvaluateTests.test_unexpected_alert_types_are_listed_without_changing_outcome) ... ok
+test_ipv4_syn_request (test_packets.ParserTests.test_ipv4_syn_request) ... ok
+test_ipv6_udp_is_retained (test_packets.ParserTests.test_ipv6_udp_is_retained) ... ok
+test_missing_path_raises_file_not_found_before_scapy_import (test_packets.ParserTests.test_missing_path_raises_file_not_found_before_scapy_import) ... ok
+test_non_ip_packets_skipped (test_packets.ParserTests.test_non_ip_packets_skipped) ... ok
+test_syn_ack_is_not_initiating (test_packets.ParserTests.test_syn_ack_is_not_initiating) ... ok
+test_continuous_activity_gives_one_alert (test_rules.RuleTests.test_continuous_activity_gives_one_alert) ... ok
+test_cooldown_suppresses_duplicate_alerts (test_rules.RuleTests.test_cooldown_suppresses_duplicate_alerts) ... ok
+test_custom_threshold (test_rules.RuleTests.test_custom_threshold) ... ok
+test_new_alert_after_quiet_period (test_rules.RuleTests.test_new_alert_after_quiet_period) ... ok
+test_no_false_alert_for_sparse_syns (test_rules.RuleTests.test_no_false_alert_for_sparse_syns) ... ok
+test_non_syn_ignored (test_rules.RuleTests.test_non_syn_ignored) ... ok
+test_optional_rate_only_when_baseline_given (test_rules.RuleTests.test_optional_rate_only_when_baseline_given) ... ok
+test_peak_baseline_flags_large_burst (test_rules.RuleTests.test_peak_baseline_flags_large_burst) ... ok
+test_peak_baseline_ignores_normal_burst (test_rules.RuleTests.test_peak_baseline_ignores_normal_burst) ... ok
+test_peak_source_syns_counts_busiest_window (test_rules.RuleTests.test_peak_source_syns_counts_busiest_window) ... ok
+test_port_scan_detects_twenty_distinct_ports (test_rules.RuleTests.test_port_scan_detects_twenty_distinct_ports) ... ok
+test_repeats_do_not_count_as_scan (test_rules.RuleTests.test_repeats_do_not_count_as_scan) ... ok
+test_scanning_outside_window_does_not_count (test_rules.RuleTests.test_scanning_outside_window_does_not_count) ... ok
+test_alerts_include_readable_time (test_runner.RunnerTests.test_alerts_include_readable_time) ... ok
+test_baseline_uses_timestamp_span_not_processing_time (test_runner.RunnerTests.test_baseline_uses_timestamp_span_not_processing_time) ... ok
+test_empty_capture (test_runner.RunnerTests.test_empty_capture) ... ok
+test_json_and_csv_are_written (test_runner.RunnerTests.test_json_and_csv_are_written) ... ok
+test_runner_counts_and_reports_real_events (test_runner.RunnerTests.test_runner_counts_and_reports_real_events) ... ok
+test_unreadable_captures_are_saved_apart_from_results (test_runner.RunnerTests.test_unreadable_captures_are_saved_apart_from_results) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 0.023s
+
+OK
+
+> python -m cache_ids --pcap network-traffic-1.pcapng traffic-many-ports.pcapng traffic-repeated-connection.pcapng --json-out docs/results/results.json --csv-out docs/results/alerts.csv
+
+network-traffic-1.pcapng: 51661 IP packets, 93 initiating SYNs, 0 alerts, 8.391s processing
+
+traffic-many-ports.pcapng: 2001 IP packets, 1000 initiating SYNs, 1 alerts, 0.302s processing
+  2026-10-15 20:01:10.361-07:00 | port_scan | 192.168.56.1 -> 192.168.56.101 | observed 20 (threshold 20)
+
+traffic-repeated-connection.pcapng: 210 IP packets, 101 initiating SYNs, 1 alerts, 0.054s processing
+  2026-10-15 20:04:48.373-07:00 | repeated_syn | 192.168.56.1 -> 192.168.56.101 | observed 30 (threshold 30)
+
+Saved JSON: docs/results/results.json
+Saved CSV: docs/results/alerts.csv
+
+> python evaluate.py --results docs/results/results.json
+network-traffic-1.pcapng
+  expected: no alerts
+  observed: no alerts
+  unexpected: none
+  outcome: TN
+traffic-many-ports.pcapng
+  expected: port_scan
+  observed: port_scan
+  unexpected: none
+  outcome: TP
+traffic-repeated-connection.pcapng
+  expected: repeated_syn
+  observed: repeated_syn
+  unexpected: none
+  outcome: TP
+
+Capture-level outcomes: {'TP': 2, 'FP': 0, 'TN': 1, 'FN': 0}
+WARNING: Three captures are too few to establish reliable real-world detection accuracy.
+
+> python -m cache_ids --pcap network-traffic-1.pcapng traffic-many-ports.pcapng traffic-repeated-connection.pcapng --baseline network-traffic-1.pcapng --json-out docs/results/results-baseline.json --csv-out docs/results/alerts-baseline.csv
+Baseline: 93 initiating SYNs over 127.714 seconds; busiest source sent 51 in one 10 s window
+
+network-traffic-1.pcapng: 51661 IP packets, 93 initiating SYNs, 0 alerts, 8.479s processing
+
+traffic-many-ports.pcapng: 2001 IP packets, 1000 initiating SYNs, 2 alerts, 0.307s processing
+  2026-10-15 20:01:10.361-07:00 | port_scan | 192.168.56.1 -> 192.168.56.101 | observed 20 (threshold 20)
+  2026-10-15 20:01:10.372-07:00 | high_connection_rate | 192.168.56.1 -> multiple/see capture | observed 153 (threshold 153)
+
+traffic-repeated-connection.pcapng: 210 IP packets, 101 initiating SYNs, 1 alerts, 0.055s processing
+  2026-10-15 20:04:48.373-07:00 | repeated_syn | 192.168.56.1 -> 192.168.56.101 | observed 30 (threshold 30)
+
+Saved JSON: docs/results/results-baseline.json
+Saved CSV: docs/results/alerts-baseline.csv
+
+> python evaluate.py --results docs/results/results-baseline.json
+network-traffic-1.pcapng
+  expected: no alerts
+  observed: no alerts
+  unexpected: none
+  outcome: TN
+traffic-many-ports.pcapng
+  expected: port_scan
+  observed: high_connection_rate, port_scan
+  unexpected: high_connection_rate
+  outcome: TP
+traffic-repeated-connection.pcapng
+  expected: repeated_syn
+  observed: repeated_syn
+  unexpected: none
+  outcome: TP
+
+Capture-level outcomes: {'TP': 2, 'FP': 0, 'TN': 1, 'FN': 0}
+WARNING: Three captures are too few to establish reliable real-world detection accuracy.
+

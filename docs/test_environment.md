@@ -2,7 +2,7 @@
 
 ## Experimental setup
 
-We developed a lightweight, offline network intrusion detector for CPT S 427. The three saved PCAPNG captures are replayed through the same Python program, not transmitted on a network. Our Milestone 2 environment notes describe ordinary home wireless traffic (approximately 192.168.88.0/24) and suspicious scenarios on an isolated VirtualBox network configured for host access only (192.168.56.0/24), with a Windows scanner at 192.168.56.1 and a Linux Mint VM at 192.168.56.101. These are conditions documented by our team; exact hardware, capture interfaces, VM versions and authorization/consent details should be confirmed before final submission. No additional active tests are required to reproduce the offline analysis.
+We developed a lightweight, offline network intrusion detector for CPT S 427. The three saved PCAPNG captures are replayed through the same Python program, not transmitted on a network. Our Milestone 2 environment notes describe ordinary home wireless traffic (192.168.88.0/24) and suspicious scenarios on an isolated VirtualBox network configured for host access only (192.168.56.0/24), with a Windows scanner at 192.168.56.1 and a Linux Mint VM at 192.168.56.101. The host is a Windows 11 desktop (Intel Core i9-12900F, 32 GB RAM) and the VM has 4 GB RAM and 3 virtual CPUs. The captures were recorded with Wireshark/Dumpcap 4.6.9, and the test traffic was generated with Nmap 7.992 on VirtualBox 7.2.6. No additional active tests are required to reproduce the offline analysis.
 
 ## Software and recorded run
 
@@ -41,7 +41,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe evaluate.py --results outputs/results-baseline.json
 ```
 
-Use `ip || ipv6` for IP traffic and `(ip || ipv6) && tcp.flags.syn == 1 && tcp.flags.ack == 0` for initiating SYNs in Wireshark. For each alert, match the source/destination, destination port (when relevant) and timestamp against the capture using View → Time Display Format → Date and Time of Day. Keep timestamps in the same time zone. Do not publish raw packet payloads or identifying metadata unnecessarily. Record date, revision, parameters, tool versions, packet counts, alerts and runtime; keep official screenshot evidence in Tyler's testing workflow.
+Use `ip || ipv6` for IP traffic and `(ip || ipv6) && tcp.flags.syn == 1 && tcp.flags.ack == 0` for initiating SYNs in Wireshark. For each alert, match the source/destination, destination port (when relevant) and timestamp against the capture using View → Time Display Format → Date and Time of Day. Keep timestamps in the same time zone. Do not publish raw packet payloads or identifying metadata unnecessarily. Record date, revision, parameters, tool versions, packet counts, alerts and runtime; the alert screenshots are in [Images/](../Images).
 
 ## Thresholds and observed results
 
